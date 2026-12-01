@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Todo</title>
+  <style>
+    :root {
+      --bg: #f5f6f8;
+      --card: #ffffff;
+      --text: #1d2330;
+      --muted: #8a92a3;
+      --border: #e2e5ec;
+      --accent: #3b6cf6;
+      --danger: #d64545;
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #14171f;
+      --card: #1e222d;
+      --text: #e8ebf2;
+      --muted: #7c8499;
+      --border: #2e3342;
+      --accent: #6c93ff;
+      --danger: #ff6b6b;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+
+    .page {
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    /* Top bar: home icon on the left, theme toggle flush right */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      border: none;
+      border-radius: 50%;
+      background: transparent;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .icon-btn:hover { background: var(--border); }
+    .icon-btn svg { width: 24px; height: 24px; }
+
+    /* Show only the icon that matches the action (sun in dark, moon in light) */
+    .icon-sun { display: none; }
+    :root[data-theme="dark"] .icon-sun { display: block; }
+    :root[data-theme="dark"] .icon-moon { display: none; }
+
+    h1 {
+      margin: 0 0 16px;
+      font-size: 28px;
+    }
+
+    .add-form {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .add-form input {
+      flex: 1;
+      min-width: 0;
+      padding: 12px 14px;
+      font-size: 16px; /* 16px avoids iOS zoom on focus */
+      color: var(--text);
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .add-form input:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: -1px;
+    }
+
+    .add-form button {
+      padding: 0 18px;
+      font-size: 16px;
+      font-weight: 600;
+      color: #fff;
+      background: var(--accent);
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    li {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 8px 10px 14px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    li input[type="checkbox"] {
+      width: 22px;
+      height: 22px;
+      flex-shrink: 0;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    li span {
+      flex: 1;
+      font-size: 16px;
+      overflow-wrap: anywhere;
+    }
+
+    li.done span {
+      color: var(--muted);
+      text-decoration: line-through;
+    }
+
+    .delete-btn { color: var(--danger); font-size: 22px; }
+
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 24px 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="topbar">
+      <a class="icon-btn" href="https://armanai.pages.dev" aria-label="Home" title="Home">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 11l9-8 9 8"/>
+          <path d="M5 10v10h14V10"/>
+          <path d="M10 20v-6h4v6"/>
+        </svg>
+      </a>
+
+      <button class="icon-btn" id="theme-toggle" type="button" aria-label="Toggle light/dark theme" title="Toggle theme">
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>
+        </svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="4"/>
+          <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>
+        </svg>
+      </button>
+    </div>
+
+    <h1>Todo</h1>
+
+    <form class="add-form" id="add-form">
+      <input id="new-todo" type="text" placeholder="Add a todo…" autocomplete="off" aria-label="New todo">
+      <button type="submit">Add</button>
+    </form>
+
+    <ul id="todo-list"></ul>
+    <p class="empty" id="empty-message">Nothing to do yet.</p>
+  </div>
+
+  <script>
+    var TODOS_KEY = "todo-app.items";
+    var THEME_KEY = "todo-app.theme";
+
+    var form = document.getElementById("add-form");
+    var input = document.getElementById("new-todo");
+    var list = document.getElementById("todo-list");
+    var emptyMessage = document.getElementById("empty-message");
+    var themeToggle = document.getElementById("theme-toggle");
+
+    var todos = loadTodos();
+
+    // ---- Storage helpers (wrapped in try/catch in case storage is blocked) ----
+
+    function loadTodos() {
+      try {
+        var saved = JSON.parse(localStorage.getItem(TODOS_KEY));
+        return Array.isArray(saved) ? saved : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveTodos() {
+      try {
+        localStorage.setItem(TODOS_KEY, JSON.stringify(todos));
+      } catch (e) { /* ignore */ }
+    }
+
+    // ---- Rendering ----
+
+    function render() {
+      list.innerHTML = "";
+
+      todos.forEach(function (todo) {
+        var li = document.createElement("li");
+        if (todo.done) li.className = "done";
+
+        var checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.checked = todo.done;
+        checkbox.setAttribute("aria-label", "Mark done");
+        checkbox.addEventListener("change", function () {
+          todo.done = checkbox.checked;
+          saveTodos();
+          render();
+        });
+
+        var text = document.createElement("span");
+        text.textContent = todo.text; // textContent keeps user input safe from HTML injection
+
+        var del = document.createElement("button");
+        del.type = "button";
+        del.className = "icon-btn delete-btn";
+        del.textContent = "×";
+        del.setAttribute("aria-label", "Delete todo");
+        del.addEventListener("click", function () {
+          todos = todos.filter(function (t) { return t.id !== todo.id; });
+          saveTodos();
+          render();
+        });
+
+        li.appendChild(checkbox);
+        li.appendChild(text);
+        li.appendChild(del);
+        list.appendChild(li);
+      });
+
+      emptyMessage.style.display = todos.length ? "none" : "block";
+    }
+
+    // ---- Add a todo ----
+
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+      var text = input.value.trim();
+      if (!text) return;
+
+      todos.push({ id: Date.now() + Math.random(), text: text, done: false });
+      input.value = "";
+      saveTodos();
+      render();
+    });
+
+    // ---- Theme (light is the default) ----
+
+    function applyTheme(theme) {
+      document.documentElement.setAttribute("data-theme", theme);
+    }
+
+    function loadTheme() {
+      try {
+        return localStorage.getItem(THEME_KEY) === "dark" ? "dark" : "light";
+      } catch (e) {
+        return "light";
+      }
+    }
+
+    themeToggle.addEventListener("click", function () {
+      var current = document.documentElement.getAttribute("data-theme");
+      var next = current === "dark" ? "light" : "dark";
+      applyTheme(next);
+      try {
+        localStorage.setItem(THEME_KEY, next);
+      } catch (e) { /* ignore */ }
+    });
+
+    applyTheme(loadTheme());
+    render();
+  </script>
+</body>
+</html>

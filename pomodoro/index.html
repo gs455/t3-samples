@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>25:00 · Pomodoro</title>
+  <style>
+    :root { color-scheme: light; --background: #f8f5f0; --surface: #fff; --text: #262b29; --muted: #64716a; --accent: #226b50; --border: #d7dfd9; }
+    :root[data-theme="dark"] { color-scheme: dark; --background: #141c18; --surface: #202b25; --text: #f1f6f2; --muted: #b0c1b5; --accent: #94d9b7; --border: #45594b; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100svh; background: var(--background); color: var(--text); font-family: system-ui, sans-serif; }
+    header { max-width: 540px; margin: auto; padding: 20px; display: flex; justify-content: space-between; align-items: center; }
+    button, a { -webkit-tap-highlight-color: transparent; }
+    .icon { display: grid; place-items: center; width: 46px; height: 46px; border: 1px solid var(--border); border-radius: 50%; background: var(--surface); color: var(--text); text-decoration: none; cursor: pointer; }
+    svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    main { width: min(100% - 32px, 460px); margin: 8vh auto 32px; padding: 36px 20px; text-align: center; border: 1px solid var(--border); border-radius: 28px; background: var(--surface); }
+    h1 { margin: 0 0 28px; font-size: 1.35rem; font-weight: 650; }
+    #phase { color: var(--accent); font-weight: 650; }
+    #timer { margin: 12px 0; font-size: clamp(4rem, 20vw, 6rem); font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: -.05em; }
+    #status { min-height: 3em; color: var(--muted); line-height: 1.5; }
+    .controls { display: flex; gap: 10px; margin-top: 24px; }
+    .controls button { flex: 1; min-height: 48px; padding: 10px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
+    .controls #start { background: var(--accent); color: var(--surface); border-color: var(--accent); }
+    button:disabled { opacity: .45; cursor: default; }
+    :focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+    .schedule { margin: 26px 0 0; font-size: .85rem; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="icon" href="https://armanai.pages.dev" aria-label="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7M5 9v12h5v-7h4v7h5V9"/></svg></a>
+    <button class="icon" id="theme" aria-label="Switch to dark theme" title="Switch to dark theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 15.5A9 9 0 0 1 8.5 4 9 9 0 1 0 20 15.5Z"/></svg></button>
+  </header>
+  <main>
+    <h1>Pomodoro</h1>
+    <div id="phase">Work session</div>
+    <div id="timer" role="timer" aria-label="Time remaining">25:00</div>
+    <p id="status" role="status">One thing at a time.<br>Ready when you are.</p>
+    <div class="controls">
+      <button id="start">Start</button>
+      <button id="pause" disabled>Pause</button>
+      <button id="reset">Reset</button>
+    </div>
+    <p class="schedule">25 minutes of focus · 5 minutes of rest</p>
+  </main>
+  <script>
+    const durations = { work: 25 * 60 * 1000, break: 5 * 60 * 1000 };
+    const timer = document.getElementById('timer');
+    const phaseLabel = document.getElementById('phase');
+    const status = document.getElementById('status');
+    const start = document.getElementById('start');
+    const pause = document.getElementById('pause');
+    let phase = 'work';
+    let remaining = durations.work;
+    let deadline = 0;
+    let interval = null;
+
+    function render() {
+      const seconds = Math.ceil(remaining / 1000);
+      const time = `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
+      timer.textContent = time;
+      phaseLabel.textContent = phase === 'work' ? 'Work session' : 'Break time';
+      document.title = `${time} · ${phase === 'work' ? 'Focus' : 'Break'}`;
+      start.disabled = interval !== null;
+      pause.disabled = interval === null;
+    }
+
+    function stop() {
+      clearInterval(interval);
+      interval = null;
+    }
+
+    function tick() {
+      // Use a deadline so background tab throttling cannot slow the timer.
+      remaining = Math.max(0, deadline - Date.now());
+      if (remaining === 0) {
+        stop();
+        phase = phase === 'work' ? 'break' : 'work';
+        remaining = durations[phase];
+        status.textContent = phase === 'break'
+          ? 'Work complete! Press Start for your break.'
+          : 'Break complete! Press Start when ready to focus.';
+      }
+      render();
+    }
+
+    start.addEventListener('click', () => {
+      if (interval !== null) return;
+      deadline = Date.now() + remaining;
+      interval = setInterval(tick, 200);
+      status.textContent = phase === 'work' ? 'Time to focus. You’ve got this.' : 'Take a breath. Enjoy your break.';
+      render();
+    });
+    pause.addEventListener('click', () => {
+      tick();
+      if (interval !== null) {
+        stop();
+        status.textContent = 'Paused. Press Start to continue.';
+      }
+      render();
+    });
+    document.getElementById('reset').addEventListener('click', () => {
+      stop();
+      phase = 'work';
+      remaining = durations.work;
+      status.textContent = 'Ready for a fresh start.';
+      render();
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && interval !== null) tick();
+    });
+    document.getElementById('theme').addEventListener('click', (event) => {
+      const dark = document.documentElement.dataset.theme !== 'dark';
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      const label = `Switch to ${dark ? 'light' : 'dark'} theme`;
+      event.currentTarget.setAttribute('aria-label', label);
+      event.currentTarget.title = label;
+    });
+    render();
+  </script>
+</body>
+</html>
